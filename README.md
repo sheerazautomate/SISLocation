@@ -367,6 +367,25 @@ Nothing else is required — no environment variables, no functions.
 vercel --prod          # from a checkout, once the project is linked
 ```
 
+#### Live deployment
+
+The project `sislocation` (team `isma03`) serves the site at
+**https://sislocation.vercel.app** — root page at `/`, search at `/search.html`.
+
+Settings that make the API-created project work:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Framework preset | overridden (`hugo`) | A `null`/“Other” framework cannot be pinned through the deployment API; a static-site preset is what makes Vercel publish `dist/` as static files instead of looking for a Python entrypoint. `vercel.json` still says `"framework": null`, so a normal dashboard import behaves like **Other**. |
+| Build command | `python3 run.py dashboard --site dist` | Builds the static site, no dependencies. |
+| Output directory | `dist` | Where the build writes. |
+| Install command | `echo no-install-step` | Nothing to install. |
+| Domain | `sislocation.vercel.app` | Added as a project domain. The team has Vercel Authentication protecting `*.vercel.app` aliases; added project domains are exempt, so this is the public URL. |
+
+Git-triggered deployments are off for this project (`gitProviderOptions.createDeployments:
+disabled`), so a push does not redeploy on its own — either enable that in
+**Settings → Git** or deploy explicitly.
+
 ### Dashboard tests
 
 ```bash
