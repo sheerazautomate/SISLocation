@@ -39,7 +39,7 @@ from .common import iter_records
 
 PACKAGE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE_DIR = os.path.join(PACKAGE_ROOT, "dashboard")
-STATIC_ENTRIES = ("index.html", "css", "js", "vendor")
+STATIC_ENTRIES = ("index.html", "search.html", "css", "js", "vendor")
 
 # Row layout of "rows" in schools.json. The JS reads it by name via "columns".
 COLUMNS = [

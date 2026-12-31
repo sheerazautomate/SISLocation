@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -195,7 +196,69 @@ class BuildDatasetTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertTrue(os.path.exists(os.path.join(site, "data", "schools.json")))
         self.assertTrue(os.path.exists(os.path.join(site, "index.html")))
+        self.assertTrue(os.path.exists(os.path.join(site, "search.html")))
         self.assertTrue(os.path.isdir(os.path.join(site, "js")))
+        self.assertTrue(os.path.exists(os.path.join(site, "js", "search-core.js")))
+        self.assertTrue(os.path.exists(os.path.join(site, "js", "search-app.js")))
+
+
+DASH = os.path.join(ROOT, "dashboard")
+PAGES = ("index.html", "search.html")
+
+# src="..." / href="..." values that are not repository files.
+_EXTERNAL = ("http://", "https://", "data:", "#", "//")
+
+
+def _read(*parts):
+    with open(os.path.join(DASH, *parts), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _page(name):
+    return _read(name)
+
+
+class StaticPageTests(unittest.TestCase):
+    """The pages are plain static files, so their links must resolve as written."""
+
+    def test_every_local_asset_exists(self):
+        for page in PAGES:
+            html = _page(page)
+            for value in re.findall(r'(?:src|href)="([^"]+)"', html):
+                if value.startswith(_EXTERNAL):
+                    continue
+                target = value.split("#")[0].split("?")[0]
+                with self.subTest(page=page, asset=target):
+                    self.assertTrue(os.path.exists(os.path.join(DASH, target)), target)
+
+    def test_no_scripts_or_styles_are_loaded_from_a_cdn(self):
+        for page in PAGES:
+            html = _page(page)
+            for tag in re.findall(r"<(?:script|link)\b[^>]*>", html):
+                with self.subTest(page=page, tag=tag):
+                    self.assertNotIn("http://", tag)
+                    self.assertNotIn("https://", tag)
+
+    def test_the_pages_link_to_each_other(self):
+        self.assertIn('href="search.html"', _page("index.html"))
+        self.assertIn('href="index.html"', _page("search.html"))
+
+    def test_search_page_ids_match_the_script(self):
+        html = _page("search.html")
+        ids = set(re.findall(r'\bid="([^"]+)"', html))
+        script = _read("js", "search-app.js")
+        used = set(re.findall(r'\$\("([^"$`]+)"\)', script))
+        self.assertTrue(used, "the script should look up elements by id")
+        missing = sorted(used - ids - {"res-"})  # res-<row> ids are rendered per result
+        self.assertEqual(missing, [], "search-app.js refers to ids missing from search.html")
+
+    def test_search_assets_are_wired_up(self):
+        html = _page("search.html")
+        self.assertIn('src="js/search-app.js"', html)
+        self.assertIn('href="css/search.css"', html)
+        app = _read("js", "search-app.js")
+        self.assertIn('from "./search-core.js"', app)
+        self.assertIn('from "./scope.js"', app)
 
 
 @unittest.skipUnless(

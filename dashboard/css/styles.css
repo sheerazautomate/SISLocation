@@ -51,6 +51,13 @@ p { margin: 0; }
 }
 .site-header .muted { color: #cbd5e1; }
 .site-header time { color: #fff; }
+.site-nav { display: flex; gap: 6px; align-items: center; }
+.site-nav a {
+  color: #dbeafe; text-decoration: none; font-size: 14px; padding: 7px 12px;
+  border-radius: 999px; border: 1px solid rgba(219, 234, 254, 0.35);
+}
+.site-nav a:hover { background: rgba(219, 234, 254, 0.12); }
+.site-nav a[aria-current="page"] { background: #fff; border-color: #fff; color: #0f2a4a; font-weight: 600; }
 .header-stats { font-size: 14px; color: #e2e8f0; }
 .header-stats b { font-size: 18px; color: #fff; }
 

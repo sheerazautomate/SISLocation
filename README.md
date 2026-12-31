@@ -253,23 +253,60 @@ The `.geojson` contains only rows with real coordinates, ready to drop into QGIS
 
 ## Dashboard
 
-A static site (`dashboard/`) for the collected school data. It has three parts:
+A static site (`dashboard/`) for the collected school data, in two pages:
 
-- **Find a school by EMIS.** The school's card appears, the scope dropdowns jump to its
-  district, wing, tehsil and markaz, and its pin is highlighted.
-- **Browse by scope.** District → wing → tehsil → markaz. Each dropdown shows only the
-  options inside the level above it, with school counts. The table lists the schools in
-  the scope, with sorting, a filter box, an "only data issues" toggle, and CSV download.
-- **Map.** Clustered pins for the schools in the scope, on OpenStreetMap tiles. Each
-  pin has a popup with a Google Maps link.
+- **Search** (`search.html`) — find a school by EMIS code, school name or place, with
+  typo-tolerant / approximate matching. See [Search page](#search-page) below.
+- **Browse & map** (`index.html`) — the same snapshot, explored by hierarchy:
+  - *Find a school by EMIS.* The school's card appears, the scope dropdowns jump to its
+    district, wing, tehsil and markaz, and its pin is highlighted.
+  - *Browse by scope.* District → wing → tehsil → markaz. Each dropdown shows only the
+    options inside the level above it, with school counts. The table lists the schools in
+    the scope, with sorting, a filter box, an "only data issues" toggle, and CSV download.
+  - *Map.* Clustered pins for the schools in the scope, on OpenStreetMap tiles. Each
+    pin has a popup with a Google Maps link.
 
-The page keeps its state in the URL, so a link such as
-`#d=<district id>&w=SE&t=<tehsil id>&m=<markaz id>&e=<EMIS>` opens the same view.
-District, tehsil and markaz are SIS ids, so the links keep working even if a name is respelled.
+Both pages keep their state in the URL, so a link such as
+`#d=<district id>&w=SE&t=<tehsil id>&m=<markaz id>&e=<EMIS>` opens the same browse view, and
+`search.html#q=gghs+attok&d=1` opens the same search. District, tehsil and markaz are SIS
+ids, so the links keep working even if a name is respelled.
+
+### Search page
+
+`search.html` is built for the question people actually ask — "where is this school?" —
+when all they have is a name or a half-remembered code. Everything is matched in the
+browser against the built snapshot, so it works on GitHub Pages with no backend.
+
+- **EMIS codes.** The full 8-digit code, a prefix (`3711`, `3711002`), or a code with one
+  digit wrong or swapped (`37110082` → `37110028`). Spaces and dashes are ignored.
+- **School names.** Every word you type must match somewhere, in any order. Word prefixes
+  work (`shahko` → `SHAHKOT`), and so does a typo or two (`attok` → `ATTOCK`,
+  `shahkto` → `SHAHKOT`). Matches are ranked: whole name, then phrase, then separate
+  words; exact words beat prefixes, which beat approximate ones.
+- **Abbreviations in both directions.** SIS stores names as abbreviations, so each name is
+  also indexed with the words behind them: `GGHS` is searchable as *govt girls high
+  school*, `GGES` as *female elementary school*, `GGCMS` as *govt girls comprehensive model
+  school*, and so on (see `ABBREVIATIONS` in `dashboard/js/search-core.js`).
+- **Places.** District, tehsil and markaz names are indexed too, so `gghs attock` finds the
+  girls' high schools across Attock district, not just the ones with ATTOCK in the name.
+  Results matched only by place say so, and approximate matches are labelled.
+- **Narrowing.** District, wing and status dropdowns, plus district facet chips that show
+  where the matches are (`FAISALABAD 362`, …) and set the filter in one click.
+- **Details and map.** The selected school shows its hierarchy, coordinates, status, a
+  Google Maps link, a link into the browse view, and a pin on the map. Up to 250 result
+  pins are drawn for the current query.
+- **Getting around.** `/` or `Ctrl`/`Cmd`+`K` focuses the box, ↑/↓ move through results,
+  `Enter` opens the selected one, `Esc` clears. "Download CSV" exports every match, not
+  just the page on screen.
+
+When no school has all the words, the closest partial matches are listed with a warning,
+and schools without coordinates still appear in the list with their status. The only
+data it uses is `dashboard/data/schools.json`, the same file the browse page loads.
 
 ```bash
 python run.py dashboard              # build dashboard/data/schools.json (not committed)
 python run.py dashboard --serve      # ...and serve dashboard/ on http://0.0.0.0:8000
+# then open http://localhost:8000/search.html  (or /index.html to browse)
 ```
 
 It reads the three committed data files (`data/Base Schools.json`,
@@ -310,8 +347,8 @@ Coordinate commits carry `[skip ci]`, so the rebuild after Phase 2 is triggered 
 ### Dashboard tests
 
 ```bash
-python run.py test              # includes tests/test_dashboard.py (builder rules and data invariants)
-npm --prefix dashboard test     # JavaScript tests for the scope, search, sort and CSV logic (Node 21+)
+python run.py test              # includes tests/test_dashboard.py (builder rules, page assets, data invariants)
+npm --prefix dashboard test     # JavaScript tests for the scope, search, sort, highlight and CSV logic (Node 21+)
 ```
 
 ## Tests

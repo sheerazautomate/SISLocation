@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find a school · SIS Punjab</title>
+  <meta name="description" content="Search all Punjab SIS schools by EMIS code or school name, with typo-tolerant and approximate matching, then open the location on a map.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="vendor/markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="vendor/markercluster/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/search.css">
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to results</a>
+
+  <header class="site-header">
+    <div>
+      <h1>Find a school</h1>
+      <p class="muted">Punjab · SIS snapshot built <time id="built-at"></time></p>
+    </div>
+    <nav class="site-nav" aria-label="Views">
+      <a href="search.html" aria-current="page">Search</a>
+      <a href="index.html">Browse &amp; map</a>
+    </nav>
+    <p class="header-stats" id="header-stats"></p>
+  </header>
+
+  <main class="search-main">
+    <p class="fatal" id="fatal" hidden></p>
+
+    <section class="card search-card" aria-labelledby="search-title">
+      <h2 class="sr-only" id="search-title">Search schools</h2>
+      <form class="search-form" id="search-form" role="search">
+        <label class="sr-only" for="search-input">EMIS code, school name or place</label>
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+          </svg>
+          <input id="search-input" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+                 placeholder="EMIS code, school name, village or tehsil — typos are fine"
+                 aria-describedby="search-help">
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          <button class="btn ghost search-clear" type="button" id="search-clear" hidden>Clear</button>
+        </div>
+      </form>
+
+      <div class="filter-row">
+        <label>District <select id="f-district"><option value="">All districts</option></select></label>
+        <label>Wing <select id="f-wing"><option value="">All wings</option></select></label>
+        <label>Status <select id="f-status"><option value="">Any status</option></select></label>
+        <button class="btn ghost" type="button" id="f-reset" hidden>Clear filters</button>
+      </div>
+
+      <p class="search-help muted small" id="search-help">
+        Search by EMIS code (full or partial), school name, or place. Typos and missing words are matched
+        approximately — <b>gghs attok</b>, <b>girls high school 3711</b> and <b>37110028</b> all work.
+      </p>
+      <p class="message" id="search-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <div class="scope-description" id="active-filters" aria-live="polite"></div>
+
+    <div class="search-layout">
+      <section class="card results-card" aria-labelledby="results-title">
+        <div class="card-head">
+          <h2 id="results-title">Results <span class="muted" id="results-count"></span></h2>
+          <button class="btn" type="button" id="download" title="Download every matching school as CSV">Download CSV</button>
+        </div>
+
+        <div class="facet-row" id="facets" hidden></div>
+
+        <ul class="result-list" id="results" role="listbox" aria-label="Matching schools" tabindex="0"></ul>
+
+        <div class="empty-state" id="empty" hidden></div>
+
+        <div class="welcome" id="welcome">
+          <p><b>All <span id="welcome-total"></span> schools in the snapshot are searchable.</b>
+            Start typing, or pick one of these:</p>
+          <div class="examples" id="examples">
+            <button class="chip" type="button" data-q="37110028">37110028</button>
+            <button class="chip" type="button" data-q="gghs attok">gghs attok</button>
+            <button class="chip" type="button" data-q="girls high school pindi gheb">girls high school pindi gheb</button>
+            <button class="chip" type="button" data-q="government primary school shahkot">government primary school shahkot</button>
+            <button class="chip" type="button" data-q="chak 50 mb">chak 50 mb</button>
+          </div>
+          <p class="muted small">Or filter by district above to list every school in it.
+            The snapshot covers the government SIS wings (SE, W-EE, M-EE); private schools are not in it.</p>
+        </div>
+
+        <div class="more-row" id="more-row" hidden>
+          <button class="btn" type="button" id="more">Show more</button>
+          <span class="muted small" id="more-note"></span>
+        </div>
+      </section>
+
+      <aside class="card detail-card" aria-labelledby="detail-title">
+        <div class="card-head">
+          <h2 id="detail-title">School</h2>
+          <button class="btn ghost" type="button" id="detail-close" hidden>Close</button>
+        </div>
+        <div id="detail-body" class="detail-body">
+          <p class="muted small" id="detail-empty">Select a result to see its details and location.</p>
+        </div>
+        <div id="detail-map" class="detail-map" role="application" aria-label="Map of the search results"></div>
+        <p class="map-note muted small" id="map-note"></p>
+      </aside>
+    </div>
+
+    <details class="card help-card">
+      <summary>How the search works</summary>
+      <div class="help-body">
+        <h3>What is matched</h3>
+        <ul>
+          <li><b>EMIS code.</b> The full 8-digit code, a prefix (<code>3711</code>), or a code with a digit missing or mistyped.</li>
+          <li><b>School name.</b> Every word you type has to match, but word order does not matter. Prefixes work
+            (<i>shahko</i> finds <i>SHAHKOT</i>), and so do typos of one or two letters (<i>attok</i> finds <i>ATTOCK</i>).</li>
+          <li><b>Abbreviations in both directions.</b> Names are stored as abbreviations, so <b>GGHS</b> is also
+            searchable as <i>govt girls high school</i>, and <b>GGES</b> as <i>female elementary school</i>.</li>
+          <li><b>Places.</b> District, tehsil and markaz names are matched too, so <i>gghs attock</i> finds the girls'
+            high schools across Attock district.</li>
+        </ul>
+        <h3>Ranking</h3>
+        <p>A whole-name match beats a phrase, a phrase beats separate words, and an exact word beats a prefix or an
+          approximate one. Shorter names win ties, so the school itself comes before schools named after it.</p>
+        <h3>Data</h3>
+        <p>This page searches the snapshot noted at the top, not the live SIS. It covers the government
+          Secondary (SE), Women's Elementary (W-EE) and Male Elementary (M-EE) wings, so private and
+          federally run schools are not listed. Coordinates are the ones SIS reports; schools without
+          coordinates still appear in the results and are labelled with their status.</p>
+        <h3>Approximate matches</h3>
+        <p>One or two wrong letters, a partial word, or another spelling of the same name (NURPUR for
+          NOORPUR, MOHAMMAD for MUHAMMAD) is enough to find a school. Those rows carry an
+          <span class="badge badge-approx">Approximate</span> badge so you can tell them from exact hits.</p>
+      </div>
+    </details>
+  </main>
+
+  <footer class="site-footer">
+    <p>Map tiles &copy; OpenStreetMap contributors. School data from the Punjab School Education Department SIS.</p>
+    <p>Links to this page keep the search and filters in the URL, so you can share them.</p>
+  </footer>
+
+  <noscript><p class="fatal">This page needs JavaScript to run.</p></noscript>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/markercluster/leaflet.markercluster.js"></script>
+  <script type="module" src="js/search-app.js"></script>
+</body>
+</html>
