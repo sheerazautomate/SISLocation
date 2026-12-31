@@ -344,6 +344,29 @@ gh workflow run dashboard-pages.yml --ref main
 Coordinate commits carry `[skip ci]`, so the rebuild after Phase 2 is triggered by
 `workflow_run`, not by a push.
 
+### Deploy on Vercel
+
+The same static site deploys to Vercel, built from `vercel.json`:
+
+1. Import the repository at [vercel.com/new](https://vercel.com/new) (framework preset
+   **Other**) and keep the defaults — `vercel.json` supplies everything.
+2. Deploy. The build runs
+
+   ```bash
+   python3 run.py dashboard --site dist
+   ```
+
+   which copies `dashboard/` into `dist/` and writes `dist/data/schools.json`. The
+   dashboard builder imports no third-party packages, so the build needs no install step
+   (`requests` is only imported when the fetch phases actually run).
+
+The site root is `index.html` (browse & map); the search page is at `/search.html`.
+Nothing else is required — no environment variables, no functions.
+
+```bash
+vercel --prod          # from a checkout, once the project is linked
+```
+
 ### Dashboard tests
 
 ```bash

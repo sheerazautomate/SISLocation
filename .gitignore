@@ -19,3 +19,4 @@ venv/
 # Dashboard build output (python run.py dashboard). CI rebuilds these, so do not commit them.
 dashboard/data/
 _site/
+dist/

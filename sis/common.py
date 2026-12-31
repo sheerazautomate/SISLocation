@@ -12,9 +12,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Callable, Iterable, Iterator
 
-import requests
-from requests.adapters import HTTPAdapter
-
 BASE_URL = os.environ.get("SIS_BASE_URL", "https://sis.pesrp.edu.pk").rstrip("/")
 DEFAULT_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -26,6 +23,11 @@ _thread_local = threading.local()
 
 def get_session(insecure: bool = False, pool: int = 32) -> requests.Session:
     """One pooled Session per worker thread (Sessions are not thread-safe)."""
+    # Imported here so the offline commands (dashboard, merge, test) run on a bare
+    # Python with no dependency install — Vercel builds the static site that way.
+    import requests
+    from requests.adapters import HTTPAdapter
+
     sess = getattr(_thread_local, "session", None)
     if sess is None:
         sess = requests.Session()
@@ -56,6 +58,8 @@ def fetch(
     allow_redirects: bool = True,
 ) -> requests.Response:
     """GET with exponential backoff + jitter. Raises the last error on failure."""
+    import requests
+
     last_exc: Exception | None = None
     for attempt in range(retries + 1):
         try:
